@@ -1,0 +1,40 @@
+version: "3.9"
+
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  order-service:
+    build:
+      context: ../
+      dockerfile: Dockerfile
+    command: python -m examples.order_service.main
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - SERVICE_NAME=order-service
+    ports:
+      - "8001:8001"
+
+  notification-service:
+    build:
+      context: ../
+      dockerfile: Dockerfile
+    command: python -m examples.notification_service.main
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - SERVICE_NAME=notification-service
+    ports:
+      - "8002:8002"
